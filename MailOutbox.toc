@@ -1,0 +1,10 @@
+## Interface: 30300
+## Title: Mail Outbox
+## Version: 1.0.3
+## Notes: Tracks outgoing mails
+## Author: Dieen@twobears.cz
+## SavedVariables: MailOutboxHistory, mooptions
+## OptionalDeps: LibStub, Ace3, lib-st
+
+embeds.xml
+core.lua

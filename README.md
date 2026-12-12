@@ -6,9 +6,8 @@ Based on Mail Outbox 1.0.2 by DieenDieen (originally written for Cataclysm 4.2),
 
 ## Install
 
-1. Download this repository (Code → Download ZIP).
-2. Extract it and rename the folder to `MailOutbox`.
-3. Put it in `Interface\AddOns\`, so you have `Interface\AddOns\MailOutbox\MailOutbox.toc`.
+1. Download this repository (Code → Download ZIP) and extract it.
+2. Copy the `MailOutbox` folder inside it into `Interface\AddOns\`, so you have `Interface\AddOns\MailOutbox\MailOutbox.toc`.
 
 ## Usage
 
@@ -35,4 +34,4 @@ Options (Interface → AddOns → Mail Outbox): show zero gold/COD, coin icons o
 
 ## Libraries
 
-Bundled in `libs/`: LibStub, CallbackHandler-1.0, Ace3 (AceAddon, AceConsole, AceEvent, AceHook, AceGUI, AceConfig, AceLocale, AceSerializer) and lib-st. Each is the work of its own authors and keeps its own license.
+Bundled in `MailOutbox/libs/`: LibStub, CallbackHandler-1.0, Ace3 (AceAddon, AceConsole, AceEvent, AceHook, AceGUI, AceConfig, AceLocale, AceSerializer) and lib-st. Each is the work of its own authors and keeps its own license.

@@ -14,6 +14,7 @@ Based on Mail Outbox 1.0.2 by DieenDieen (originally written for Cataclysm 4.2),
 - Every mail you send is printed to chat and saved to the history.
 - Open the history with `/mo`, `/mailoutbox history`, or the **History** tab at the bottom of the mailbox window.
 - The newest mail is at the top. Click a column header to sort by it.
+- Type in the **Search** box at the top of the history window to find past mail. It matches the date, sender, recipient, subject, body and attached item names. The status line shows how many mails match. Press Escape to clear the search.
 - Hover over the **List** or **#items** cell to see every item attached to that mail.
 
 | Command | What it does |
@@ -31,6 +32,7 @@ Options (Interface → AddOns → Mail Outbox): show zero gold/COD, coin icons o
 - Removes the empty entries older versions saved.
 - Fixed: an error on a fresh install before options existed; gold or COD that you typed and then cleared still being recorded; items with different enchants or gems being merged; global variables leaking; the history window leaking frames each time it opened.
 - New: `/mo`, the History tab on the mailbox, item tooltips, newest-first sorting, and a Clear history option.
+- New: a search box in the history window that filters sent mail by date, sender, recipient, subject, body and item names.
 
 ## Libraries
 

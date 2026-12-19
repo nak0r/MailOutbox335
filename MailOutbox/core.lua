@@ -223,7 +223,7 @@ end
 -- History window
 ---------------------------------------------------------------------------
 
-local historyFrame, historyST
+local historyFrame, historyST, historySearch
 
 local historyCols = {
 	{ name = "Date/time", width = 130, defaultsort = "dsc" },
@@ -236,13 +236,33 @@ local historyCols = {
 	{ name = "List",      width = 220, defaultsort = "dsc" },
 }
 
-local function BuildHistoryData()
+-- Current search text (lowercased, trimmed). Empty means show everything.
+local historyFilter = ""
+
+-- Plain (non-pattern) case-insensitive check of one mail against needle.
+local function MailMatches(mail, needle)
+	local function has(s)
+		return s and s ~= "" and string.find(string.lower(tostring(s)), needle, 1, true) ~= nil
+	end
+	if has(mail.Timestamp) or has(mail.From) or has(mail.Recipient)
+		or has(mail.Subject) or has(mail.Body) then
+		return true
+	end
+	for _, item in ipairs(mail.Items or {}) do
+		if has(item.Name) or has(item.Link) then return true end
+	end
+	return false
+end
+
+local function BuildHistoryData(needle)
 	-- Newest first. Timestamps are "YYYY/MM/DD HH:MM:SS", so they sort
 	-- correctly as text; mails sent in the same second keep send order
 	-- (later index = newer).
 	local order = {}
 	for i, mail in ipairs(MailOutboxHistory) do
-		if mail.Valid then order[#order + 1] = i end
+		if mail.Valid and (needle == "" or MailMatches(mail, needle)) then
+			order[#order + 1] = i
+		end
 	end
 	table.sort(order, function(a, b)
 		local ta = MailOutboxHistory[a].Timestamp or ""
@@ -308,6 +328,23 @@ local historyEvents = {
 	end,
 }
 
+-- Re-filter and redraw the history rows and the status line.
+local function RefreshHistory()
+	if not historyFrame then return end
+	local data = BuildHistoryData(historyFilter)
+	historyST:SetData(data)
+
+	local total = 0
+	for _, mail in ipairs(MailOutboxHistory) do
+		if mail.Valid then total = total + 1 end
+	end
+	if historyFilter == "" then
+		historyFrame:SetStatusText(total .. " sent mail(s) recorded")
+	else
+		historyFrame:SetStatusText(#data .. " of " .. total .. " sent mail(s) match")
+	end
+end
+
 local function ShowHistory()
 	-- Build the window once and reuse it: AceGUI recycles frames, but the
 	-- ScrollingTable can't be released, so creating one per open leaked frames.
@@ -324,23 +361,48 @@ local function ShowHistory()
 		f:SetCallback("OnClose", function(widget) widget.frame:Hide() end)
 
 		-- header ~60px, status bar ~45px
-		local rows = math.max(5, math.floor((height - 60 - 45) / ROW_HEIGHT) - 1)
+		-- header ~70px (search row + table header), status bar ~45px
+		local rows = math.max(5, math.floor((height - 70 - 45) / ROW_HEIGHT) - 1)
 		local st = MOScrollingTable:CreateST(historyCols, rows, ROW_HEIGHT, nil, f.frame)
-		st.frame:SetPoint("TOPLEFT",     f.frame, "TOPLEFT",     15, -55)
+		st.frame:SetPoint("TOPLEFT",     f.frame, "TOPLEFT",     15, -68)
 		st.frame:SetPoint("BOTTOMRIGHT", f.frame, "BOTTOMRIGHT", -15, 45)
 
 		-- false: keep lib-st's existing OnClick (header sorting / selection)
 		st:RegisterEvents(historyEvents, false)
 
+		-- Search box in the strip between the title and the table, centered
+		-- as a group (label + box). The +29 offset compensates for the label
+		-- sitting to the left of the box.
+		local search = CreateFrame("EditBox", "MailOutboxSearchBox", f.frame, "InputBoxTemplate")
+		search:SetSize(200, 20)
+		search:SetPoint("TOP", f.frame, "TOP", 29, -30)
+
+		local label = f.frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		label:SetPoint("RIGHT", search, "LEFT", -8, 0)
+		label:SetText("Search:")
+		-- Keep the box above the table's frames so they can't cover it
+		search:SetFrameLevel(st.frame:GetFrameLevel() + 10)
+		search:SetAutoFocus(false)
+		search:SetMaxLetters(100)
+		search:SetScript("OnTextChanged", function(self)
+			historyFilter = string.lower(strtrim(self:GetText() or ""))
+			RefreshHistory()
+		end)
+		search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+		search:SetScript("OnEscapePressed", function(self)
+			self:SetText("") -- OnTextChanged clears the filter and refreshes
+			self:ClearFocus()
+		end)
+
 		historyFrame, historyST = f, st
+		historySearch = search
 	end
 
 	-- Always open newest-first: drop any column sort left from a header click
 	-- (clicking a header still sorts while the window is open).
 	for _, col in ipairs(historyCols) do col.sort = nil end
-	local data = BuildHistoryData()
-	historyST:SetData(data)
-	historyFrame:SetStatusText(#data .. " sent mail(s) recorded")
+	-- The search text is kept between openings; re-apply it to the fresh data.
+	RefreshHistory()
 	historyFrame.frame:Show()
 	historyFrame:Show()
 end
@@ -389,7 +451,7 @@ end
 
 function core:ClearHistory()
 	wipe(MailOutboxHistory)
-	if historyST then historyST:SetData({}) end
+	RefreshHistory()
 	self:Print("History cleared.")
 end
 
